@@ -15,7 +15,7 @@ pub struct Config {
 pub fn get_args() -> MyResult<Config> {
     let matches = App::new("catr")
         .version("0.1.0")
-        .author("Ken Youens-Clark <kyclark@gmail.com")
+        .author("Ken Youens-Clark <kyclark@gmail.com>")
         .about("Rust cat")
         .arg(
             Arg::with_name("files")
@@ -39,6 +39,7 @@ pub fn get_args() -> MyResult<Config> {
                 .takes_value(false)
                 .help("Number the non-blank output lines, starting at 1."),
         )
+        .before_help("Usage:")
         .get_matches();
 
     let files = matches.values_of_lossy("files").unwrap();
@@ -63,7 +64,18 @@ pub fn run(config: Config) -> MyResult<()> {
     for filename in config.files {
         match open(&filename) {
             Err(err) => eprintln!("Failed to open {}: {}", filename, err),
-            Ok(_) => println!("Opened {}", filename),
+            Ok(buf) => {
+                let mut i = 1;
+                for line in buf.lines() {
+                    let line = line?;
+                    if config.number_lines || (config.number_nonblank_lines && !line.is_empty()) {
+                        print!("{:>6}\t", i);
+                        i += 1;
+                    }
+
+                    println!("{}", line);
+                }
+            },
         }
     }
     Ok(())
